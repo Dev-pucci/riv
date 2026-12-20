@@ -22,8 +22,8 @@ class Pose:
 @dataclass
 class CameraCal:
     name: str
-    row: int
-    col: int
+    row: int | None    # optional layout hint in the Segments.ai format; real samples often leave it unset
+    col: int | None
     K: list[list[float]] | None
     t_cam_in_ego: tuple[float, float, float] | None
     q_cam_in_ego: tuple[float, float, float, float] | None

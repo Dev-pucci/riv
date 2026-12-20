@@ -101,7 +101,7 @@ function Detail({ id }: { id: number }) {
             const dg = c.distortion_diagnosis;
             return (
               <tr key={c.name}>
-                <Td className="font-medium break-all">{c.name}</Td><Td>{c.row},{c.col}</Td><Td>{c.fx ?? "—"}</Td><Td>{c.hfov_deg ? `${c.hfov_deg}°` : "—"}</Td>
+                <Td className="font-medium break-all">{c.name}</Td><Td>{c.row == null || c.col == null ? "—" : `${c.row},${c.col}`}</Td><Td>{c.fx ?? "—"}</Td><Td>{c.hfov_deg ? `${c.hfov_deg}°` : "—"}</Td>
                 <Td>{c.image_size_inferred ? c.image_size_inferred.join("×") : "—"}</Td>
                 <Td className="font-mono text-xs">{c.look_direction_ego ? c.look_direction_ego.join(", ") : "—"}</Td>
                 <Td>{c.distortion_model ?? "none"}{dg && <div className="mt-1"><Badge tone={dg.status === "single_reading" ? "green" : "amber"}>{dg.status.replace(/_/g, " ")}</Badge>{dg.interpretation_difference_px && <p className="text-xs text-slate-500">readings differ ~{dg.interpretation_difference_px.corner} px at the corner</p>}{dg.suggested_interpretation && <p className="text-xs text-slate-500">suggested: {dg.suggested_interpretation} (unverified)</p>}</div>}</Td>

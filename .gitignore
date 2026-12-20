@@ -1,0 +1,44 @@
+# --- Application data: never commit -------------------------------------------------
+# The backend writes everything here (RA_DATA_DIR): the SQLite database, the encryption
+# key for stored secrets (secret.key), uploaded documents and sensor manifests.
+roadannotator-ai/data/
+data/
+secret.key
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Environment files can hold RA_SECRET_KEY and other settings.
+.env
+.env.*
+!.env.example
+
+# Output of the Phase 0 scripts (dataset structure and machine details).
+segments_inspection.json
+hardware_probe.json
+
+# --- Python ------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# --- Frontend ----------------------------------------------------------------------
+node_modules/
+roadannotator-ai/frontend/dist/
+*.tsbuildinfo
+
+# --- Test and tool output ----------------------------------------------------------
+e2e-screenshots/
+
+# --- Editors and OS ----------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

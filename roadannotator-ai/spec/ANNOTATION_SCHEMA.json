@@ -1,0 +1,392 @@
+{
+  "spec_version": "0.1.0-draft",
+  "source": {
+    "document": "Road annotation manual (confidential, not stored in this repository)",
+    "authority_note": "RECONSTRUCTION. The original ANNOTATION_SCHEMA.json was missing from the repository. This file was rebuilt from the names, geometries and structure that the application code and tests depend on. The annotation manual remains the only authority: every class, attribute, value and rule here must be checked against it before this draft is approved. Classes whose names are confirmed by the code are marked 'name confirmed by code'; all others are assumptions.",
+    "not_supplied": [
+      "The annotation manual itself (only section 1.2, LiDAR at 5 frames per second, is cited in the code)",
+      "The annotation instructions that define the labelled window of each sequence",
+      "The Segments.ai dataset's object-attribute schema (verification item V-9)"
+    ]
+  },
+  "global": {
+    "geometry_space": "3d",
+    "geometry_tolerance_m": 0.1,
+    "coordinate_frame": "world (ego pose applied), metres",
+    "lidar_fps": 5,
+    "lidar_fps_source": "Annotation manual section 1.2, as cited in backend/app/sensors/service.py"
+  },
+  "classes": [
+    {
+      "id": "lane_line",
+      "superclass": "lane_marking",
+      "geometry": "polyline",
+      "source": "Reconstruction; name, polyline geometry and the 'fill' attribute confirmed by code and tests. Values to verify against the manual.",
+      "attributes": [
+        {"name": "fill", "type": "enum", "values": ["solid", "dashed", "double_solid", "double_dashed", "solid_dashed", "dashed_solid", "botts_dots", "unknown"], "default": "solid", "note": "See A-03 and A-04"},
+        {"name": "color", "type": "enum", "values": ["white", "yellow", "blue", "other", "unknown"], "default": "white", "note": "See A-05"},
+        {"name": "condition", "type": "enum", "values": ["clear", "worn", "occluded"], "default": "clear"}
+      ],
+      "rules": [
+        "Trace the painted line in the point cloud; LiDAR intensity is the main signal.",
+        "Follow the line along its full visible length within the labelled area.",
+        "Placement on the painted line (centre or edge) is open: see A-06.",
+        "Handling of dash gaps is open: see A-08."
+      ]
+    },
+    {
+      "id": "virtual_lane_line",
+      "parent_class": "lane_line",
+      "superclass": "lane_marking",
+      "geometry": "polyline",
+      "source": "Reconstruction; class assumed. See A-09.",
+      "attributes": [
+        {"name": "reason", "type": "enum", "values": ["intersection", "worn_out", "unmarked_road", "other"], "default": "intersection"}
+      ],
+      "rules": [
+        "A lane boundary that is not painted but is implied by the road layout.",
+        "Connect to the painted lane lines it continues, without a gap."
+      ]
+    },
+    {
+      "id": "stop_limit_line",
+      "superclass": "lane_marking",
+      "geometry": "polyline",
+      "source": "Reconstruction; name confirmed by code and tests. Geometry assumed.",
+      "attributes": [
+        {"name": "line_kind", "type": "enum", "values": ["stop_line", "limit_line", "give_way_line", "unknown"], "default": "stop_line"},
+        {"name": "condition", "type": "enum", "values": ["clear", "worn", "occluded"], "default": "clear"}
+      ],
+      "rules": [
+        "Draw across the lane(s) the line controls, along the painted line.",
+        "Link it to the traffic light or sign that controls it where one exists: see A-19."
+      ]
+    },
+    {
+      "id": "crosswalk",
+      "superclass": "lane_marking",
+      "geometry": "polygon",
+      "source": "Reconstruction; name and polygon geometry confirmed by code and tests.",
+      "attributes": [
+        {"name": "style", "type": "enum", "values": ["zebra", "ladder", "two_lines", "other"], "default": "zebra"},
+        {"name": "condition", "type": "enum", "values": ["clear", "worn", "occluded"], "default": "clear"}
+      ],
+      "rules": [
+        "Whether the polygon covers the outer extent of all stripes or each stripe separately is open: see A-10."
+      ]
+    },
+    {
+      "id": "arrow",
+      "superclass": "road_symbol_marking",
+      "geometry": "unspecified",
+      "source": "Reconstruction; name and unspecified geometry confirmed by code and tests (A-15).",
+      "attributes": [
+        {"name": "direction", "type": "enum_multi", "values": ["straight", "left", "right", "u_turn", "merge_left", "merge_right"]}
+      ],
+      "rules": [
+        "Geometry is not specified in the annotation document: see A-15."
+      ]
+    },
+    {
+      "id": "road_text",
+      "superclass": "road_symbol_marking",
+      "geometry": "unspecified",
+      "source": "Reconstruction; class assumed. Geometry unspecified as for arrow (A-15).",
+      "attributes": [
+        {"name": "text", "type": "unspecified", "note": "Free text is not an enum type in this schema version"}
+      ],
+      "rules": [
+        "Words painted on the road surface (for example STOP or BUS).",
+        "Geometry is not specified: see A-15."
+      ]
+    },
+    {
+      "id": "road_symbol",
+      "superclass": "road_symbol_marking",
+      "geometry": "unspecified",
+      "source": "Reconstruction; class assumed. Geometry unspecified as for arrow (A-15).",
+      "attributes": [
+        {"name": "symbol_type", "type": "enum", "values": ["bicycle", "wheelchair", "bus", "diamond", "give_way_triangle", "other"], "default": "other"}
+      ],
+      "rules": [
+        "Painted symbols other than arrows and text.",
+        "Geometry is not specified: see A-15."
+      ]
+    },
+    {
+      "id": "hatched_area",
+      "superclass": "lane_marking",
+      "geometry": "polygon",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "color", "type": "enum", "values": ["white", "yellow", "other"], "default": "white"}
+      ],
+      "rules": [
+        "Outline the full area of chevron or diagonal hatching, including its border line."
+      ]
+    },
+    {
+      "id": "parking_line",
+      "superclass": "lane_marking",
+      "geometry": "polyline",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "color", "type": "enum", "values": ["white", "yellow", "blue", "other"], "default": "white"}
+      ],
+      "rules": [
+        "One polyline per painted bay line."
+      ]
+    },
+    {
+      "id": "speed_bump",
+      "superclass": "road_feature",
+      "geometry": "polygon",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "marked", "type": "enum", "values": ["yes", "no", "unknown"], "default": "unknown"}
+      ],
+      "rules": [
+        "Outline the raised area where it meets the road surface; use the point cloud height."
+      ]
+    },
+    {
+      "id": "curb",
+      "superclass": "road_boundary",
+      "geometry": "polyline",
+      "source": "Reconstruction; name confirmed by code and tests. Geometry assumed.",
+      "attributes": [
+        {"name": "curb_type", "type": "enum", "values": ["raised", "mountable", "flush", "unknown"], "default": "raised"}
+      ],
+      "rules": [
+        "Follow the curb along the road side.",
+        "Whether to trace the top or the bottom edge is open: see A-11."
+      ]
+    },
+    {
+      "id": "road_edge",
+      "superclass": "road_boundary",
+      "geometry": "polyline",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "edge_type", "type": "enum", "values": ["paved_to_gravel", "paved_to_grass", "paved_to_other", "unknown"], "default": "unknown"}
+      ],
+      "rules": [
+        "The edge of the paved road where there is no curb.",
+        "Priority over curb where both exist is open: see A-12."
+      ]
+    },
+    {
+      "id": "guardrail",
+      "superclass": "road_boundary",
+      "geometry": "polyline",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [],
+      "rules": [
+        "Trace the guardrail at ground level along its length."
+      ]
+    },
+    {
+      "id": "barrier",
+      "superclass": "road_boundary",
+      "geometry": "polyline",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "barrier_type", "type": "enum", "values": ["concrete", "temporary", "other"], "default": "concrete"}
+      ],
+      "rules": [
+        "Trace the road-facing base of the barrier."
+      ]
+    },
+    {
+      "id": "fence",
+      "superclass": "road_boundary",
+      "geometry": "polyline",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [],
+      "rules": [
+        "Only fences that bound the road or sidewalk."
+      ]
+    },
+    {
+      "id": "road_segment",
+      "superclass": "road_area",
+      "geometry": "polygon",
+      "source": "Reconstruction; name confirmed by code and tests. Polygon geometry assumed.",
+      "attributes": [
+        {"name": "surface", "type": "enum", "values": ["asphalt", "concrete", "cobblestone", "gravel", "unknown"], "default": "asphalt"}
+      ],
+      "rules": [
+        "Outline the drivable road surface bounded by curbs, road edges or barriers."
+      ]
+    },
+    {
+      "id": "lane_segment",
+      "superclass": "road_area",
+      "geometry": "polygon",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "lane_type", "type": "enum", "values": ["driving", "turn", "bus", "bicycle", "parking", "shoulder", "other"], "default": "driving"}
+      ],
+      "rules": [
+        "Bounded by lane lines, virtual lane lines, curbs or road edges."
+      ]
+    },
+    {
+      "id": "intersection",
+      "superclass": "road_area",
+      "geometry": "polygon",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [],
+      "rules": [
+        "The shared area where roads meet, bounded by the stop or limit lines where they exist."
+      ]
+    },
+    {
+      "id": "sidewalk",
+      "superclass": "road_area",
+      "geometry": "polygon",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [],
+      "rules": [
+        "Pedestrian surface adjacent to the road."
+      ]
+    },
+    {
+      "id": "traffic_island",
+      "superclass": "road_area",
+      "geometry": "polygon",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "raised", "type": "enum", "values": ["yes", "no", "unknown"], "default": "yes"}
+      ],
+      "rules": [
+        "Medians and islands that separate traffic."
+      ]
+    },
+    {
+      "id": "parking_area",
+      "superclass": "road_area",
+      "geometry": "polygon",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [],
+      "rules": [
+        "Outline the full parking area, not individual bays."
+      ]
+    },
+    {
+      "id": "ground_return_label_zone",
+      "superclass": "labelling_zone",
+      "geometry": "polygon",
+      "source": "Reconstruction; name confirmed by code and tests. Polygon geometry assumed.",
+      "attributes": [],
+      "rules": [
+        "The area of ground returns inside which annotation is required.",
+        "Its relation to the labelled time window of the sequence is open: see A-13."
+      ]
+    },
+    {
+      "id": "ignore_zone",
+      "superclass": "labelling_zone",
+      "geometry": "polygon",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "reason", "type": "enum", "values": ["occluded", "out_of_range", "construction", "other"], "default": "occluded"}
+      ],
+      "rules": [
+        "Areas deliberately left unlabelled. Predictions inside it are not evaluated."
+      ]
+    },
+    {
+      "id": "traffic_light",
+      "superclass": "traffic_control",
+      "geometry": "cuboid",
+      "source": "Reconstruction; name and cuboid geometry confirmed by code and tests.",
+      "attributes": [
+        {"name": "light_type", "type": "enum", "values": ["vehicle", "pedestrian", "bicycle", "other"], "default": "vehicle"},
+        {"name": "mounting", "type": "enum", "values": ["pole", "overhead", "wall", "unknown"], "default": "pole"}
+      ],
+      "rules": [
+        "Box around the signal housing; whether to include the backplate or pole is open: see A-16."
+      ]
+    },
+    {
+      "id": "traffic_sign",
+      "superclass": "traffic_control",
+      "geometry": "cuboid",
+      "source": "Reconstruction; name confirmed by code and tests. Cuboid geometry assumed (it is unsupported on point cloud vector tasks in the tests).",
+      "attributes": [
+        {"name": "sign_group", "type": "enum", "values": ["regulatory", "warning", "information", "other"], "default": "regulatory"},
+        {"name": "facing_ego", "type": "enum", "values": ["yes", "no", "unknown"], "default": "unknown"}
+      ],
+      "rules": [
+        "Box around the sign plate only: see A-16."
+      ]
+    },
+    {
+      "id": "pole",
+      "superclass": "traffic_control",
+      "geometry": "cuboid",
+      "source": "Reconstruction; class assumed.",
+      "attributes": [
+        {"name": "usage", "type": "enum_multi", "values": ["traffic_light", "traffic_sign", "street_light", "utility", "other"]}
+      ],
+      "rules": [
+        "Box from the ground to the top of the pole."
+      ]
+    }
+  ],
+  "link_types": [
+    {
+      "id": "controlled_by",
+      "from": "stop_limit_line",
+      "to": ["traffic_light", "traffic_sign"],
+      "attributes": [],
+      "source": "Reconstruction; assumed. See A-19."
+    },
+    {
+      "id": "mounted_on",
+      "from": ["traffic_light", "traffic_sign"],
+      "to": "pole",
+      "attributes": [],
+      "source": "Reconstruction; assumed. See A-19."
+    },
+    {
+      "id": "bounds_lane",
+      "from": ["lane_line", "virtual_lane_line", "curb", "road_edge"],
+      "to": "lane_segment",
+      "attributes": [
+        {"name": "side", "type": "enum", "values": ["left", "right"]}
+      ],
+      "source": "Reconstruction; assumed. See A-19."
+    }
+  ],
+  "batch_rules": [],
+  "ambiguities": [
+    {"id": "A-01", "text": "This specification is a reconstruction, not the original file. Check every class, attribute, value and rule against the annotation manual before approval."},
+    {"id": "A-02", "text": "The class list may be incomplete or include classes the manual does not define. Upload the manual under Documents and review 'classes not found' and 'identifiers the specification lacks'."},
+    {"id": "A-03", "text": "Which lane-line fill types does the manual distinguish? In particular, are Botts' dots a fill value of lane_line or a separate class?"},
+    {"id": "A-04", "text": "Double lines: one polyline for the pair (fill double_solid or double_dashed) or one polyline per painted line?"},
+    {"id": "A-05", "text": "Which lane-line colours does the manual use, and is colour required on every line?"},
+    {"id": "A-06", "text": "Where is a line polyline placed: on the centre of the paint or on one of its edges?"},
+    {"id": "A-07", "text": "The geometry tolerance of 0.10 m is an assumption. What positional accuracy does the manual require?"},
+    {"id": "A-08", "text": "Dashed lines: one continuous polyline through the gaps, or one polyline per dash?"},
+    {"id": "A-09", "text": "Are virtual (implied, unpainted) lane lines required, and if so where: through intersections only, or wherever a lane boundary is implied?"},
+    {"id": "A-10", "text": "Crosswalk polygon: the outer extent of all stripes, or one polygon per stripe?"},
+    {"id": "A-11", "text": "Curb polyline: trace the top edge or the bottom (road-side) edge?"},
+    {"id": "A-12", "text": "Where a curb and a road edge are both present, which one is annotated, or are both?"},
+    {"id": "A-13", "text": "Labelled window: the manifest analysis suggests only frames inside the window named in the sequence name need labels and the rest is context. Confirm with the annotation instructions."},
+    {"id": "A-14", "text": "Occlusion: are occluded parts of a marking interpolated across the gap, or does the annotation stop at the occlusion?"},
+    {"id": "A-15", "text": "Geometry is not specified for arrows, road text and road symbols (polygon, polyline or point). Their classes stay 'unspecified' until this is decided."},
+    {"id": "A-16", "text": "Traffic light and sign cuboids: tight to the housing or plate only, or including backplate and mounting? Is the pole a separate object?"},
+    {"id": "A-17", "text": "Is there a maximum labelling range from the ego vehicle, or a minimum object size below which nothing is labelled?"},
+    {"id": "A-18", "text": "How do these attributes map to the Segments.ai dataset's object-attribute schema (verification item V-9)? Attribute names and values must match before any upload."},
+    {"id": "A-19", "text": "Which links does the manual require (stop line to traffic light, sign to pole, line to lane), and are links between frames used for tracking?"},
+    {"id": "A-20", "text": "No batch-dependent rules are recorded. Does the manual change any rule from a given batch or date onwards?"}
+  ],
+  "approval": {
+    "approved": false,
+    "approved_by": null,
+    "approved_at": null,
+    "note": "Draft reconstruction. Approve in the application only after A-01 to A-20 are decided against the annotation manual."
+  }
+}

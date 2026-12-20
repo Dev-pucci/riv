@@ -1,0 +1,6 @@
+# Extra packages for the offline training scripts in scripts/ (build_road_maps.py and tag_lane_points.py need only
+# numpy and the backend; train_lane_paint.py needs these). Not needed by the web app.
+numpy>=1.26
+scipy>=1.11
+scikit-learn>=1.4
+joblib>=1.3

@@ -144,6 +144,51 @@ def test_nan_and_non_numeric_values_are_rejected():
     assert "ego_pose.position" in out and "extrinsics.translation" in out
 
 
+# ---- camera grid position (row/col) is an optional viewer layout hint
+def _all_images(m):
+    return [im for f in m["attributes"]["frames"] for im in f["images"]]
+
+
+def test_unset_row_and_col_are_accepted_as_returned_by_the_api():
+    """Samples from get_sample() carry row and col as null, and other sources may omit them entirely."""
+    m = make_manifest()
+    for i, im in enumerate(_all_images(m)):
+        if i % 2:
+            im["row"] = im["col"] = None
+        else:
+            del im["row"], im["col"]
+    r = ingest(raw(m))
+    assert len(r.sequence.frames) == 42
+    cams = r.report["cameras"]
+    assert [c["name"] for c in cams] == sorted(c[0] for c in CAMERAS)
+    assert all(c["row"] is None and c["col"] is None and c["frames_present"] == 42 for c in cams)
+
+
+def test_cameras_with_a_grid_position_are_listed_before_those_without():
+    m = make_manifest()
+    gridded = CAMERAS[-1][0]                      # last by name, so the ordering rule is what puts it first
+    for im in _all_images(m):
+        if im["name"] != gridded:
+            im["row"] = im["col"] = None
+    names = [c["name"] for c in ingest(raw(m)).report["cameras"]]
+    assert names[0] == gridded and names[1:] == sorted(names[1:])
+
+
+def test_unnamed_cameras_without_grid_position_get_distinct_names():
+    m = make_manifest()
+    for im in _all_images(m):
+        del im["name"], im["row"], im["col"]
+    names = {c["name"] for c in ingest(raw(m)).report["cameras"]}
+    assert names == {f"camera_{j}" for j in range(len(CAMERAS))}
+
+
+@pytest.mark.parametrize("bad", ["0", 1.5, True])
+def test_row_and_col_that_are_present_must_be_integers(bad):
+    m = make_manifest()
+    m["attributes"]["frames"][0]["images"][0]["col"] = bad
+    assert "frames[0].images[0]: row and col must be integers when given" in problems(m)
+
+
 def test_duplicate_frame_names_rejected_and_multisensor_unsupported():
     m = make_manifest()
     m["attributes"]["frames"][1]["name"] = m["attributes"]["frames"][0]["name"]

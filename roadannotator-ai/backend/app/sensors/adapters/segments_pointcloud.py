@@ -66,15 +66,17 @@ def _asset(kind, d, path, ctx):
     return AssetRef(kind, without_query(url))
 
 
-def _camera(d, path, ctx) -> CameraImage | None:
+def _camera(d, path, ctx, index: int = 0) -> CameraImage | None:
     if not isinstance(d, dict):
         ctx.err(path, "must be an object")
         return None
     asset = _asset("camera_image", d, path, ctx)
+    # row and col only position the image in the Segments.ai viewer grid. They are optional, and samples
+    # returned by the API leave them unset (null), so only a value that is present must be an integer.
     row, col = d.get("row"), d.get("col")
-    if not (isinstance(row, int) and isinstance(col, int)):
-        ctx.err(path, "row and col must be integers")
-        row = col = 0
+    if any(v is not None and (isinstance(v, bool) or not isinstance(v, int)) for v in (row, col)):
+        ctx.err(path, "row and col must be integers when given")
+        row = col = None
     K = None
     if d.get("intrinsics") is not None:
         m = d["intrinsics"].get("intrinsic_matrix") if isinstance(d["intrinsics"], dict) else None
@@ -108,7 +110,8 @@ def _camera(d, path, ctx) -> CameraImage | None:
         else:
             coeffs = {k: float(v) for k, v in c.items()}
     rot = d.get("rotation")
-    cal = CameraCal(str(d.get("name") or f"camera_{row}_{col}"), row, col, K, t, q, conv, declared, model, coeffs,
+    fallback = f"camera_{row}_{col}" if row is not None and col is not None else f"camera_{index}"
+    cal = CameraCal(str(d.get("name") or fallback), row, col, K, t, q, conv, declared, model, coeffs,
                     float(rot) if _num(rot) else None)
     return CameraImage(cal, asset)
 
@@ -131,7 +134,7 @@ def _parse_frame(i, f, ctx) -> Frame | None:
         ego = Pose(pos, q) if pos and q else None
     cams = []
     for j, c in enumerate(f.get("images") or []):
-        ci = _camera(c, f"{path}.images[{j}]", ctx)
+        ci = _camera(c, f"{path}.images[{j}]", ctx, j)
         if ci:
             cams.append(ci)
     ts = f.get("timestamp")

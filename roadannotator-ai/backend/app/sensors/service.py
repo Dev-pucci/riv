@@ -117,7 +117,8 @@ def _camera_summaries(seq: NormalizedSequence, findings: list) -> list[dict]:
                                f"principal point). {'Only one reading is physically plausible: ' + str(diag['suggested_interpretation']) + '.' if diag['suggested_interpretation'] else 'Both readings are plausible.'} "
                                "Unverified: check by projecting LiDAR points into the image before using projections.")})
         out.append(item)
-    out.sort(key=lambda x: (x["row"], x["col"], x["name"]))
+    # cameras with a grid position first, in grid order; cameras without one (row/col unset) by name
+    out.sort(key=lambda x: (x["row"] is None or x["col"] is None, x["row"] or 0, x["col"] or 0, x["name"]))
     return out
 
 
